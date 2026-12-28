@@ -34,7 +34,7 @@ jobs:
       - name: Move the visitors
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: 19321bcee0ed17a93b709cb602dd070c
+          CLOUDFLARE_ACCOUNT_ID: c568a24800e0d5539e04d3df5b4c4b45
           VERSION: ${{ inputs.version }}
         run: |
           wrangler() { npx --yes wrangler@4.136.1 "$@" --name stonehead; }
