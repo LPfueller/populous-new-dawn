@@ -3,6 +3,7 @@ name: Prod
 # Moves all visitors to a version that "Preview publish" has uploaded. Nothing is built here, so the
 # prod gets exactly the files that were tried on the preview address. Only started by hand.
 # The way back is the same: start it with the version that the last run has shown.
+# The logs are public, so what belongs to the account is a secret or cut out.
 on:
   workflow_dispatch:
     inputs:
@@ -32,12 +33,16 @@ jobs:
           status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$VERSION...main" --jq .status)
           [[ $status == ahead || $status == identical ]]
       - name: Move the visitors
+        shell: bash # stops when wrangler fails, not only sed
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: 19321bcee0ed17a93b709cb602dd070c
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           VERSION: ${{ inputs.version }}
         run: |
-          wrangler() { npx --yes wrangler@4.136.1 "$@" --name stonehead; }
+          wrangler() {
+            npx --yes wrangler@4.136.1 "$@" --name stonehead 2>&1 |
+              sed -E 's/[^[:space:]]+@[^[:space:]]+\.[^[:space:]]+/(hidden)/g; s/[^[:space:]]+\.workers\.dev/(hidden)/g; s/\b[0-9a-f]{32}\b/(hidden)/g'
+          }
           echo "On prod until now, for the way back:" | tee -a "$GITHUB_STEP_SUMMARY"
           wrangler deployments status | tee -a "$GITHUB_STEP_SUMMARY"
           by=$([[ ${#VERSION} == 40 ]] && echo version-tag || echo version-id)
